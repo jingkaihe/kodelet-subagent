@@ -80,7 +80,7 @@ func NewApplication(runtime *Runtime) *Application {
 }
 
 func (a *Application) registerExtension() {
-	a.extension = extension.New(extension.Metadata{Name: "subagent", Version: version.Version})
+	a.extension = extension.New(extension.Metadata{Name: "subagent", Version: version.Version, Host: extension.HostRunner})
 	a.registerEvents()
 	if os.Getenv(RecursionGuardEnv) != "1" {
 		a.registerTools()

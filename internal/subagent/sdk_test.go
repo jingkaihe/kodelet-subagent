@@ -300,6 +300,7 @@ func TestCapabilityGateAndMainOnlyRecursionGuards(t *testing.T) {
 	peer := newConnectionPeer(f.app)
 	defer peer.conn.Close(nil)
 	enabled := peer.initialize(t, 1, map[string]any{"runtime": map[string]any{"backgroundTasks": true}})
+	require.Equal(t, string(extension.HostRunner), enabled["host"])
 	require.Equal(t, AgentToolNames, toolNames(enabled))
 	tools := map[string]map[string]any{}
 	for _, tool := range enabled["tools"].([]any) {
@@ -422,7 +423,10 @@ func TestServeSpeaksFramedJSONRPCAndShutsDownOnEOF(t *testing.T) {
 
 	request, err := json.Marshal(map[string]any{
 		"jsonrpc": "2.0", "id": 7, "method": "extension.initialize",
-		"params": map[string]any{"protocolVersion": extension.ProtocolVersion, "extension": map[string]any{"id": "subagent"}},
+		"params": map[string]any{
+			"protocolVersion": extension.ProtocolVersion,
+			"extension":       map[string]any{"id": "subagent", "host": extension.HostDaemon},
+		},
 	})
 	require.NoError(t, err)
 	go func() {
@@ -437,6 +441,7 @@ func TestServeSpeaksFramedJSONRPCAndShutsDownOnEOF(t *testing.T) {
 	require.NoError(t, json.Unmarshal(payload, &response))
 	require.Equal(t, 7, response.ID)
 	require.Equal(t, "subagent", response.Result["name"])
+	require.Equal(t, string(extension.HostRunner), response.Result["host"])
 	require.Empty(t, toolNames(response.Result))
 
 	require.NoError(t, hostWriter.Close())

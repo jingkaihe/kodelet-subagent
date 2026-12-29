@@ -15,7 +15,7 @@ A Kodelet extension for running named background agents that you can wait on, st
 
 ## Installation
 
-Kodelet runs any `kodelet-extension-*` executable on the runner's `PATH`. Install the binary, then restart the runner:
+Install the binary alongside `kodelet` on the runner's `PATH`. Kodelet 0.10 also checks installed extensions on the server, but subagents run on the runner: they need workspace access, lifecycle hooks and background task leases. A standalone runner needs normal Kodelet client access to the same server for `kodelet acp`; its runner token alone is not enough.
 
 ```bash
 # Latest release into ~/.local/bin
@@ -41,7 +41,9 @@ Versions up to 0.6.7 were a Python plugin, and Kodelet won't run it alongside th
 
 Existing agents are imported on first use. Any that were running come back as interrupted and can be resumed with `followup_agent`.
 
-## Model profiles
+## Context and profiles
+
+By default, `spawn_agent` forks the parent conversation, including earlier instructions. Use `context_mode: fresh` for a self-contained task that should not inherit them. Both modes create child conversations. In a Kodelet project, children share its data but do not get panel tools.
 
 Fresh agents use the parent conversation's model profile. To use a different profile, set `KODELET_SUBAGENT_PROFILE` (for example, `generic`) in the environment of the runner that hosts the extension, then restart that runner. Forked agents and follow-ups keep the conversation's saved settings.
 
