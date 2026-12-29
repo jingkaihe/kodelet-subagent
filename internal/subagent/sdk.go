@@ -4,6 +4,8 @@ import (
 	"context"
 	"errors"
 	"log/slog"
+	"runtime"
+	"strings"
 
 	"github.com/jingkaihe/kodelet/sdk/go/agent"
 	"github.com/jingkaihe/kodelet/sdk/go/extension"
@@ -19,7 +21,21 @@ type sdkClient struct {
 	client *agent.Client
 }
 
+// acpCWD matches Kodelet's spelling of macOS aliases. ACP compares the
+// requested directory to the saved one literally when resuming a conversation.
+func acpCWD(cwd string) string {
+	if runtime.GOOS == "darwin" {
+		for _, root := range []string{"/private/tmp", "/private/var"} {
+			if cwd == root || strings.HasPrefix(cwd, root+"/") {
+				return strings.TrimPrefix(cwd, "/private")
+			}
+		}
+	}
+	return cwd
+}
+
 func (c sdkClient) CreateSession(ctx context.Context, opts agent.SessionOptions) (AgentSession, error) {
+	opts.CWD = acpCWD(opts.CWD)
 	session, err := c.client.CreateSession(ctx, opts)
 	if err != nil {
 		return nil, err

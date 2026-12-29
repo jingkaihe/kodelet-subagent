@@ -7,6 +7,7 @@ import (
 	"maps"
 	"os"
 	"path/filepath"
+	"runtime"
 	"slices"
 	"strconv"
 	"strings"
@@ -226,6 +227,26 @@ func TestFreshRecursionGuardFailsClosedWithoutSupportedACPExtensions(t *testing.
 				c.requireLeaseReleasedAfterExit()
 			})
 		}
+	}
+}
+
+func TestResumeUsesKodeletWorkspaceAliases(t *testing.T) {
+	for resolved, saved := range map[string]string{
+		"/private/tmp/work": "/tmp/work",
+		"/private/var":      "/var",
+		"/private/tmp-old":  "/private/tmp-old",
+	} {
+		if runtime.GOOS != "darwin" {
+			saved = resolved
+		}
+		requests := filepath.Join(t.TempDir(), "requests")
+		c := newACPCase(t, "normal", map[string]string{fakeACPRequestsEnv: requests, fakeACPBytesEnv: "16"})
+		c.live.cwd = resolved
+		c.resume()
+		require.Equal(t, types.RunCompleted, c.runToCompletion().Run.Status)
+		load := readRequests(t, requests)[1]
+		require.Equal(t, "session/load", load["method"])
+		require.Equal(t, saved, load["params"].(map[string]any)["cwd"])
 	}
 }
 
@@ -490,7 +511,7 @@ func TestNamedForkStreamingSteeringResumeAndCancelUseRealSDK(t *testing.T) {
 			t.Fatal("named forks must resume, not create, a session")
 		}
 	}
-	expectedLoad := map[string]any{"sessionId": "named-child", "cwd": workspace}
+	expectedLoad := map[string]any{"sessionId": "named-child", "cwd": acpCWD(workspace)}
 	require.Equal(t, []map[string]any{expectedLoad, expectedLoad}, loads)
 	texts := make([]string, 0, len(steering))
 	for _, request := range steering {
